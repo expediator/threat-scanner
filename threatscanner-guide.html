@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ThreatScanner — Build an Automated Vulnerability Scanner in Go</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Inter,system-ui,sans-serif;font-size:13px;line-height:1.65;color:#1e293b;background:linear-gradient(160deg,#fff1f2 0%,#ffffff 45%,#fff1f2 100%)}
+.page{width:210mm;min-height:297mm;margin:0 auto 20px;background:#fff;padding:18mm 18mm 16mm;position:relative;box-shadow:0 4px 24px rgba(0,0,0,.10);page-break-after:always;border-top:3px solid rgba(220,38,38,.18)}
+h1{font-size:2.4rem;font-weight:900;line-height:1.1;color:#7f1d1d}
+h2{font-size:1.18rem;font-weight:700;color:#7f1d1d;margin:1.4rem 0 .5rem;border-left:5px solid #dc2626;background:linear-gradient(90deg,rgba(220,38,38,.09) 0%,transparent 55%);padding:5px 0 5px 14px;border-radius:0 6px 6px 0}
+h3{font-size:.98rem;font-weight:600;color:#991b1b;margin:1rem 0 .35rem;border-bottom:2px solid rgba(220,38,38,.25);padding-bottom:4px}
+p{margin:.45rem 0;color:#334155}
+ul,ol{margin:.4rem 0 .4rem 1.4rem;color:#334155}
+li{margin:.22rem 0}
+strong,b{color:#7f1d1d}
+code{font-family:'JetBrains Mono',monospace;font-size:.87em;background:rgba(220,38,38,.12);color:#991b1b;padding:1px 6px;border-radius:4px;border:1px solid rgba(220,38,38,.2)}
+pre{font-family:'JetBrains Mono',monospace;font-size:.73rem;background:linear-gradient(180deg,#0f1117 0%,#111827 100%);color:#e2e8f0;padding:1rem 1.1rem;border-radius:0 0 8px 8px;margin:.7rem 0 1rem;overflow-x:auto;line-height:1.6;white-space:pre;border-top:3px solid #dc2626;border-left:3px solid #991b1b;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+pre .cm{color:#6b7280}pre .kw{color:#fca5a5}pre .st{color:#86efac}pre .nm{color:#fb923c}pre .co{color:#f87171}pre .ty{color:#a78bfa}
+.info{background:linear-gradient(135deg,#fff1f2 0%,#fecdd3 45%,#fff1f2 100%);border-left:5px solid #dc2626;color:#7f1d1d;border-radius:0 8px 8px 0;padding:10px 14px 10px 32px;margin:8px 0;font-size:.82rem;position:relative}
+.warn{background:linear-gradient(135deg,#fef9c3 0%,#fde047 20%,#fef9c3 100%);border-left:5px solid #ca8a04;color:#713f12;border-radius:0 8px 8px 0;padding:10px 14px 10px 32px;margin:8px 0;font-size:.82rem;position:relative}
+.callout{background:linear-gradient(135deg,#f5f3ff 0%,#ede9fe 45%,#f5f3ff 100%);border-left:5px solid #7c3aed;color:#4c1d95;border-radius:0 8px 8px 0;padding:10px 14px 10px 32px;margin:8px 0;font-size:.82rem;position:relative}
+.info::before{content:'!';position:absolute;left:10px;top:10px;width:14px;height:14px;background:#dc2626;color:#fff;border-radius:50%;font-size:9pt;font-weight:800;text-align:center;line-height:13px}
+.warn::before{content:'⚠';position:absolute;left:8px;top:9px;font-size:10pt;color:#ca8a04}
+.callout::before{content:'★';position:absolute;left:10px;top:10px;width:14px;height:14px;background:#7c3aed;color:#fff;border-radius:50%;font-size:7pt;font-weight:800;text-align:center;line-height:14px}
+table{border-collapse:collapse;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08);margin:.7rem 0}
+thead tr,th{background:linear-gradient(90deg,#991b1b,#7f1d1d);color:#fff;font-weight:600;padding:10px 14px;text-align:left}
+tbody tr:nth-child(even){background:rgba(220,38,38,.04)}
+td{padding:8px 14px;border-bottom:1px solid rgba(220,38,38,.1);vertical-align:top;font-size:.82rem}
+.cover-tag{display:inline-block;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .9rem;border-radius:20px;border:1.5px solid rgba(255,255,255,.4);margin-bottom:1.5rem}
+.chip{display:inline-block;background:rgba(255,255,255,.15);color:#fff;font-size:.7rem;font-weight:600;padding:.18rem .6rem;border-radius:12px;margin:.15rem .15rem 0 0}
+.toc-entry{display:flex;align-items:baseline;gap:.4rem;margin:.3rem 0;font-size:.86rem}
+.toc-title{color:#1e293b;font-weight:500}
+.toc-dots{flex:1;border-bottom:1.5px dotted #cbd5e1;margin:0 .5rem .2rem}
+.toc-pg{color:#dc2626;font-weight:700;font-size:.78rem}
+.glos-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .9rem;margin:.5rem 0}
+.glos-item{font-size:.77rem;padding:.4rem .6rem;background:rgba(220,38,38,.06);border-radius:5px;border-left:3px solid #dc2626}
+.glos-item strong{color:#7f1d1d;display:block;font-size:.73rem}
+hr{border:none;height:2px;background:linear-gradient(90deg,transparent,rgba(220,38,38,.4),transparent);margin:24px 0}
+@media print{body{background:#fff}.page{box-shadow:none;margin:0;page-break-after:always}}
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="page" style="background:linear-gradient(145deg,#7f1d1d 0%,#b91c1c 45%,#0f172a 100%);display:flex;flex-direction:column;justify-content:space-between;padding:22mm 18mm;border-top:none">
+  <div>
+    <span class="cover-tag">Guide #36 · Senior Developer Track · Cybersecurity</span>
+    <h1 style="color:#fff;font-size:3rem;margin:1rem 0 .5rem;line-height:1.05">ThreatScanner</h1>
+    <p style="color:#fca5a5;font-size:1.25rem;font-weight:600;margin-bottom:.6rem">Build an Automated Vulnerability Scanner in Go: Port Scan + CVE Lookup + Reports</p>
+    <p style="color:rgba(255,255,255,.85);font-size:.95rem;max-width:460px;margin-bottom:2rem">Build a full automated vulnerability assessment tool: TCP port scanning from scratch (no nmap wrapper), CVE lookup against NVD/MITRE feeds with CVSS scoring, service banner grabbing, HTML/JSON report generation, scheduled scan automation, and a REST API. Understand real-world attack surface analysis.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:2rem">
+      <span class="chip">Go 1.22</span><span class="chip">TCP Sockets</span><span class="chip">NVD CVE API</span>
+      <span class="chip">CVSS Scoring</span><span class="chip">PostgreSQL</span><span class="chip">Docker</span><span class="chip">REST API</span>
+    </div>
+  </div>
+  <div>
+    <div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:1rem 1.3rem;margin-bottom:1rem">
+      <p style="color:#fca5a5;font-size:.82rem;font-weight:700;margin-bottom:.5rem">WHAT YOU WILL BUILD</p>
+      <ul style="color:rgba(255,255,255,.85);font-size:.82rem;margin-left:1.2rem">
+        <li>TCP port scanner: SYN scan logic, concurrent goroutines, rate limiting</li>
+        <li>Service banner grabber: identify software versions from open ports</li>
+        <li>CVE lookup: query NVD API v2 by CPE string, parse CVSS v3 scores</li>
+        <li>Vulnerability report: HTML + JSON output with severity breakdown</li>
+        <li>Scheduled scan: APScheduler-style cron in Go with cron library</li>
+        <li>REST API: POST /scan triggers scan, GET /reports returns results</li>
+      </ul>
+    </div>
+    <div class="warn" style="margin:0;border-radius:8px;">LEGAL NOTICE: Only scan systems you own or have explicit written permission to scan. Unauthorized scanning is illegal under CFAA/IT Act. Use only on localhost, your own VMs, or pentest lab environments (HackTheBox, TryHackMe).</div>
+  </div>
+</div>
+
+<!-- TOC + GLOSSARY -->
+<div class="page">
+  <h2 style="border:none;background:none;padding:0;margin-bottom:1.2rem;font-size:1.4rem;color:#7f1d1d">Table of Contents</h2>
+  <div class="toc-entry"><span class="toc-title">Glossary — 20 Key Terms</span><span class="toc-dots"></span><span class="toc-pg">2</span></div>
+  <div class="toc-entry"><span class="toc-title">Beginner Orientation — What Vulnerability Scanning Is</span><span class="toc-dots"></span><span class="toc-pg">2</span></div>
+  <div class="toc-entry"><span class="toc-title">Platform Setup</span><span class="toc-dots"></span><span class="toc-pg">3</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 01 — Project Scaffold + Data Models</span><span class="toc-dots"></span><span class="toc-pg">3</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 02 — TCP Port Scanner (Goroutine-based)</span><span class="toc-dots"></span><span class="toc-pg">4</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 03 — Service Banner Grabbing</span><span class="toc-dots"></span><span class="toc-pg">5</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 04 — CVE Lookup via NVD API v2</span><span class="toc-dots"></span><span class="toc-pg">5</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 05 — CVSS Scoring + Severity Classification</span><span class="toc-dots"></span><span class="toc-pg">6</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 06 — Report Generation (HTML + JSON)</span><span class="toc-dots"></span><span class="toc-pg">7</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 07 — REST API (Gin)</span><span class="toc-dots"></span><span class="toc-pg">7</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 08 — Scan Scheduling (robfig/cron)</span><span class="toc-dots"></span><span class="toc-pg">8</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 09 — Testing + Safety Controls</span><span class="toc-dots"></span><span class="toc-pg">8</span></div>
+  <div class="toc-entry"><span class="toc-title">Chapter 10 — Docker Deployment</span><span class="toc-dots"></span><span class="toc-pg">9</span></div>
+  <div class="toc-entry"><span class="toc-title">Debug Appendix + Interview Q&amp;A</span><span class="toc-dots"></span><span class="toc-pg">9</span></div>
+  <hr/>
+
+  <h2>Glossary — 20 Key Terms</h2>
+  <div class="glos-grid">
+    <div class="glos-item"><strong>Port Scan</strong>Sending packets to target ports and observing responses. Open: service responds. Closed: RST received. Filtered: no response (firewall drops). The first step in any recon.</div>
+    <div class="glos-item"><strong>TCP Three-Way Handshake</strong>SYN → SYN-ACK → ACK. Full connect scan completes handshake (logged). SYN scan sends RST after SYN-ACK — stealthier, requires root on Linux.</div>
+    <div class="glos-item"><strong>Banner Grabbing</strong>Sending a request to an open port and reading the response header. Apache/2.4.51 from HTTP/80 or OpenSSH_8.9 from SSH/22 reveals software versions to match against CVEs.</div>
+    <div class="glos-item"><strong>CVE</strong>Common Vulnerabilities and Exposures. Standardized identifier: CVE-2024-12345. Assigned by MITRE. NVD adds CVSS scores, affected CPE strings, remediation info.</div>
+    <div class="glos-item"><strong>CVSS</strong>Common Vulnerability Scoring System v3. 0.0–10.0 score. Components: AV (Attack Vector), AC (Complexity), PR (Privileges Required), UI (User Interaction), S/C/I/A (Scope/Confidentiality/Integrity/Availability).</div>
+    <div class="glos-item"><strong>NVD</strong>National Vulnerability Database. NIST-maintained database of CVEs with CVSS scores, CPE strings, references. API v2: nvd.nist.gov/developers/vulnerabilities — 2000 results per page, rate limited.</div>
+    <div class="glos-item"><strong>CPE</strong>Common Platform Enumeration. Structured identifier for software: cpe:2.3:a:apache:http_server:2.4.51:*:*:*:*:*:*:*. Use CPE string to query NVD for matching CVEs.</div>
+    <div class="glos-item"><strong>Attack Surface</strong>All points where an attacker can interact with a system: open ports, running services, software versions, network interfaces. Reducing attack surface = disable unused services.</div>
+    <div class="glos-item"><strong>net.Dial</strong>Go stdlib: net.DialTimeout("tcp", "host:port", timeout). Returns conn if open, error if closed/filtered. The core of a port scanner.</div>
+    <div class="glos-item"><strong>Goroutine Pool</strong>Bounded concurrency pattern. Create N workers, send jobs via channel. Prevents sending 65535 goroutines simultaneously (exhausts file descriptors).</div>
+    <div class="glos-item"><strong>Rate Limiting Scanner</strong>Add time.Sleep between connection attempts to avoid overwhelming target and triggering IDS. Use --rate flag: max N ports/second.</div>
+    <div class="glos-item"><strong>Semaphore</strong>sync.Semaphore via buffered channel: make(chan struct{}, N). Acquire: ch &lt;- struct{}{}. Release: &lt;-ch. Limits concurrent goroutines without sync.Mutex.</div>
+    <div class="glos-item"><strong>text/template</strong>Go stdlib HTML template engine. Define template with {{.Field}} placeholders, execute with struct data to generate HTML report. Safe from XSS via auto-escaping.</div>
+    <div class="glos-item"><strong>robfig/cron</strong>Go cron library. c.AddFunc("0 2 * * *", myFunc) — run at 2 AM daily. Cron syntax: minute hour day-of-month month day-of-week.</div>
+    <div class="glos-item"><strong>Allowlist</strong>Only scan IPs/CIDR ranges in a user-configured allowlist. Prevents accidental scanning of unintended targets. Required safety control in production scanners.</div>
+    <div class="glos-item"><strong>CIDR Notation</strong>Classless Inter-Domain Routing. 192.168.1.0/24 = addresses 192.168.1.0–192.168.1.255. Use net.ParseCIDR + net.IP.Mask to enumerate all addresses in range.</div>
+    <div class="glos-item"><strong>Severity Bands</strong>CVSS 0.0=None, 0.1-3.9=Low, 4.0-6.9=Medium, 7.0-8.9=High, 9.0-10.0=Critical. Used to prioritize remediation order.</div>
+    <div class="glos-item"><strong>Scan Policy</strong>Configuration of what to scan: port range, timeout, rate limit, allowed targets, CVE severity threshold to alert on. Store as JSON/YAML config file.</div>
+    <div class="glos-item"><strong>False Positive</strong>CVE matched to a service but the service is not actually vulnerable (e.g. patch already applied but version string not updated). Requires manual verification.</div>
+    <div class="glos-item"><strong>OSINT</strong>Open Source Intelligence. Shodan, Censys expose public scan results. Useful for defensive awareness — see what attackers already know about your infrastructure.</div>
+  </div>
+</div>
+
+<!-- ORIENTATION + SETUP + CH01-02 -->
+<div class="page">
+  <h2>Beginner Orientation</h2>
+  <p>A vulnerability scanner answers: <strong>which services are running, what versions, and what known vulnerabilities do those versions have?</strong> It's the first tool a penetration tester runs and the first tool a security team uses to assess their attack surface.</p>
+  <p>The pipeline: <strong>Scan ports → Grab banners → Match software versions to CVE database → Score by CVSS severity → Generate report</strong>. Each step is a distinct technical challenge: concurrent networking, HTTP API parsing, string matching, HTML templating.</p>
+  <div class="warn">This tool is for authorized security testing ONLY. Only scan systems you own or have explicit written permission to test. Unauthorized scanning is illegal worldwide.</div>
+  <div class="callout">Interview framing: "I built ThreatScanner to understand how vulnerability assessment works at the systems level — TCP scanning with goroutines, NVD CVE API integration, CVSS scoring. This is how real scanners like OpenVAS and Nessus work internally."</div>
+
+  <h2>Platform Setup</h2>
+  <pre><span class="cm"># Go 1.22+</span>
+go version  <span class="cm"># go1.22.x</span>
+
+mkdir threatscanner &amp;&amp; cd threatscanner
+go mod init github.com/expediator/threat-scanner
+go get github.com/gin-gonic/gin@v1.10
+go get github.com/lib/pq
+go get github.com/jmoiron/sqlx
+go get github.com/robfig/cron/v3
+
+<span class="cm"># Postgres for storing scan results</span>
+docker run -d -e POSTGRES_PASSWORD=pass -p 5432:5432 postgres:16</pre>
+
+  <h2>Chapter 01 — Data Models + Schema</h2>
+  <pre><span class="cm">-- schema.sql</span>
+<span class="kw">CREATE TABLE</span> scans (
+  id         UUID <span class="kw">PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+  target     TEXT <span class="kw">NOT NULL</span>,
+  status     TEXT <span class="kw">DEFAULT</span> <span class="st">'pending'</span>,  <span class="cm">-- pending|running|done|failed</span>
+  started_at TIMESTAMPTZ,
+  ended_at   TIMESTAMPTZ,
+  created_at TIMESTAMPTZ <span class="kw">DEFAULT</span> now()
+);
+
+<span class="kw">CREATE TABLE</span> open_ports (
+  id       BIGSERIAL <span class="kw">PRIMARY KEY</span>,
+  scan_id  UUID <span class="kw">REFERENCES</span> scans(id),
+  port     INT <span class="kw">NOT NULL</span>,
+  protocol TEXT <span class="kw">DEFAULT</span> <span class="st">'tcp'</span>,
+  service  TEXT,
+  banner   TEXT,
+  cpe      TEXT  <span class="cm">-- detected CPE string for CVE lookup</span>
+);
+
+<span class="kw">CREATE TABLE</span> findings (
+  id         BIGSERIAL <span class="kw">PRIMARY KEY</span>,
+  scan_id    UUID <span class="kw">REFERENCES</span> scans(id),
+  port_id    BIGINT <span class="kw">REFERENCES</span> open_ports(id),
+  cve_id     TEXT <span class="kw">NOT NULL</span>,
+  cvss_score NUMERIC(3,1),
+  severity   TEXT,
+  summary    TEXT
+);</pre>
+
+  <h2>Chapter 02 — TCP Port Scanner</h2>
+  <pre><span class="cm">// internal/scanner/portscan.go</span>
+<span class="kw">package</span> scanner
+
+<span class="kw">import</span> (
+  <span class="st">"fmt"</span>; <span class="st">"net"</span>; <span class="st">"sync"</span>; <span class="st">"time"</span>
+)
+
+<span class="kw">type</span> <span class="ty">PortResult</span> <span class="kw">struct</span> {
+  Port   <span class="ty">int</span>
+  Open   <span class="ty">bool</span>
+  Banner <span class="ty">string</span>
+}
+
+<span class="kw">func</span> <span class="nm">ScanPorts</span>(host <span class="ty">string</span>, ports []<span class="ty">int</span>, concurrency <span class="ty">int</span>, timeout time.Duration) []<span class="ty">PortResult</span> {
+  results := <span class="kw">make</span>([]<span class="ty">PortResult</span>, 0)
+  var mu sync.Mutex
+  sem := <span class="kw">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{}, concurrency)  <span class="cm">// semaphore</span>
+  var wg sync.WaitGroup
+
+  <span class="kw">for</span> _, port := <span class="kw">range</span> ports {
+    wg.Add(1)
+    sem &lt;- <span class="kw">struct</span>{}{}  <span class="cm">// acquire slot</span>
+    <span class="kw">go func</span>(p <span class="ty">int</span>) {
+      <span class="kw">defer</span> wg.Done()
+      <span class="kw">defer func</span>() { &lt;-sem }()  <span class="cm">// release slot</span>
+
+      addr := fmt.Sprintf(<span class="st">"%s:%d"</span>, host, p)
+      conn, err := net.DialTimeout(<span class="st">"tcp"</span>, addr, timeout)
+      <span class="kw">if</span> err != <span class="ty">nil</span> { <span class="kw">return</span> }  <span class="cm">// closed or filtered</span>
+      <span class="kw">defer</span> conn.Close()
+
+      banner := grabBanner(conn)
+      mu.Lock()
+      results = append(results, <span class="ty">PortResult</span>{Port: p, Open: <span class="ty">true</span>, Banner: banner})
+      mu.Unlock()
+    }(port)
+  }
+  wg.Wait()
+  <span class="kw">return</span> results
+}
+
+<span class="kw">func</span> <span class="nm">grabBanner</span>(conn net.Conn) <span class="ty">string</span> {
+  conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+  <span class="cm">// Send HTTP request to trigger banner on port 80/443</span>
+  fmt.Fprintf(conn, <span class="st">"HEAD / HTTP/1.0\r\n\r\n"</span>)
+  buf := <span class="kw">make</span>([]<span class="ty">byte</span>, 1024)
+  n, _ := conn.Read(buf)
+  <span class="kw">return</span> <span class="ty">string</span>(buf[:n])
+}</pre>
+</div>
+
+<!-- CH03-07 -->
+<div class="page">
+  <h2>Chapter 03 — Service Detection from Banners</h2>
+  <pre><span class="cm">// internal/scanner/service.go</span>
+<span class="kw">var</span> servicePatterns = []<span class="kw">struct</span> {
+  Pattern <span class="ty">string</span>; Service <span class="ty">string</span>; CPETemplate <span class="ty">string</span>
+}{
+  {<span class="st">"Apache/"</span>, <span class="st">"apache_httpd"</span>, <span class="st">"cpe:2.3:a:apache:http_server:%s:*"</span>},
+  {<span class="st">"nginx/"</span>, <span class="st">"nginx"</span>, <span class="st">"cpe:2.3:a:nginx:nginx:%s:*"</span>},
+  {<span class="st">"OpenSSH_"</span>, <span class="st">"openssh"</span>, <span class="st">"cpe:2.3:a:openbsd:openssh:%s:*"</span>},
+  {<span class="st">"Microsoft-IIS/"</span>, <span class="st">"iis"</span>, <span class="st">"cpe:2.3:a:microsoft:iis:%s:*"</span>},
+}
+
+<span class="kw">var</span> versionRE = regexp.MustCompile(`(\d+\.\d+[\.\d]*)`)
+
+<span class="kw">func</span> <span class="nm">DetectService</span>(banner <span class="ty">string</span>) (service, cpe <span class="ty">string</span>) {
+  <span class="kw">for</span> _, p := <span class="kw">range</span> servicePatterns {
+    <span class="kw">if</span> strings.Contains(banner, p.Pattern) {
+      m := versionRE.FindString(banner)
+      <span class="kw">if</span> m == <span class="st">""</span> { m = <span class="st">"*"</span> }
+      <span class="kw">return</span> p.Service, fmt.Sprintf(p.CPETemplate, m)
+    }
+  }
+  <span class="kw">return</span> <span class="st">"unknown"</span>, <span class="st">""</span>
+}</pre>
+
+  <h2>Chapter 04 — CVE Lookup via NVD API v2</h2>
+  <pre><span class="cm">// internal/nvd/lookup.go</span>
+<span class="kw">type</span> <span class="ty">CVEResult</span> <span class="kw">struct</span> {
+  ID       <span class="ty">string</span>  <span class="st">`json:"id"`</span>
+  CVSS     <span class="ty">float64</span> <span class="st">`json:"cvssScore"`</span>
+  Severity <span class="ty">string</span>  <span class="st">`json:"severity"`</span>
+  Summary  <span class="ty">string</span>  <span class="st">`json:"summary"`</span>
+}
+
+<span class="kw">func</span> <span class="nm">LookupCVEs</span>(cpe <span class="ty">string</span>) ([]<span class="ty">CVEResult</span>, <span class="ty">error</span>) {
+  url := fmt.Sprintf(<span class="st">"https://services.nvd.nist.gov/rest/json/cves/2.0?cpeName=%s&amp;resultsPerPage=50"</span>,
+    url.QueryEscape(cpe))
+
+  client := &amp;http.Client{Timeout: 15 * time.Second}
+  resp, err := client.Get(url)
+  <span class="kw">if</span> err != <span class="ty">nil</span> { <span class="kw">return nil</span>, err }
+  <span class="kw">defer</span> resp.Body.Close()
+
+  <span class="kw">var</span> nvdResp <span class="kw">struct</span> {
+    Vulnerabilities []<span class="kw">struct</span> {
+      CVE <span class="kw">struct</span> {
+        ID          <span class="ty">string</span> <span class="st">`json:"id"`</span>
+        Descriptions []<span class="kw">struct</span>{ Lang, Value <span class="ty">string</span> } <span class="st">`json:"descriptions"`</span>
+        Metrics     <span class="kw">struct</span> {
+          CvssMetricV31 []<span class="kw">struct</span> {
+            CvssData <span class="kw">struct</span> { BaseScore <span class="ty">float64</span>; BaseSeverity <span class="ty">string</span> }
+          }
+        }
+      }
+    }
+  }
+  json.NewDecoder(resp.Body).Decode(&amp;nvdResp)
+
+  results := <span class="kw">make</span>([]<span class="ty">CVEResult</span>, 0)
+  <span class="kw">for</span> _, v := <span class="kw">range</span> nvdResp.Vulnerabilities {
+    cve := v.CVE
+    score, sev := <span class="ty">float64</span>(0), <span class="st">"NONE"</span>
+    <span class="kw">if</span> len(cve.Metrics.CvssMetricV31) &gt; 0 {
+      score = cve.Metrics.CvssMetricV31[0].CvssData.BaseScore
+      sev   = cve.Metrics.CvssMetricV31[0].CvssData.BaseSeverity
+    }
+    desc := <span class="st">""</span>
+    <span class="kw">for</span> _, d := <span class="kw">range</span> cve.Descriptions { <span class="kw">if</span> d.Lang == <span class="st">"en"</span> { desc = d.Value } }
+    results = append(results, <span class="ty">CVEResult</span>{ID: cve.ID, CVSS: score, Severity: sev, Summary: desc})
+  }
+  <span class="kw">return</span> results, <span class="ty">nil</span>
+}</pre>
+
+  <h2>Chapter 05 — CVSS Severity Classification</h2>
+  <pre><span class="kw">func</span> <span class="nm">ClassifySeverity</span>(score <span class="ty">float64</span>) <span class="ty">string</span> {
+  <span class="kw">switch</span> {
+  <span class="kw">case</span> score == 0:       <span class="kw">return</span> <span class="st">"NONE"</span>
+  <span class="kw">case</span> score &lt; 4.0:     <span class="kw">return</span> <span class="st">"LOW"</span>
+  <span class="kw">case</span> score &lt; 7.0:     <span class="kw">return</span> <span class="st">"MEDIUM"</span>
+  <span class="kw">case</span> score &lt; 9.0:     <span class="kw">return</span> <span class="st">"HIGH"</span>
+  <span class="kw">default</span>:              <span class="kw">return</span> <span class="st">"CRITICAL"</span>
+  }
+}
+
+<span class="cm">// SeverityColor for HTML reports</span>
+<span class="kw">func</span> <span class="nm">SeverityColor</span>(sev <span class="ty">string</span>) <span class="ty">string</span> {
+  <span class="kw">switch</span> sev {
+  <span class="kw">case</span> <span class="st">"CRITICAL"</span>: <span class="kw">return</span> <span class="st">"#dc2626"</span>
+  <span class="kw">case</span> <span class="st">"HIGH"</span>:     <span class="kw">return</span> <span class="st">"#f97316"</span>
+  <span class="kw">case</span> <span class="st">"MEDIUM"</span>:   <span class="kw">return</span> <span class="st">"#eab308"</span>
+  <span class="kw">case</span> <span class="st">"LOW"</span>:      <span class="kw">return</span> <span class="st">"#22c55e"</span>
+  <span class="kw">default</span>:         <span class="kw">return</span> <span class="st">"#94a3b8"</span>
+  }
+}</pre>
+</div>
+
+<!-- CH06-10 + DEBUG + QA -->
+<div class="page">
+  <h2>Chapter 06 — HTML Report Generation</h2>
+  <pre><span class="cm">// internal/report/html.go</span>
+<span class="kw">var</span> reportTmpl = template.Must(template.New(<span class="st">"report"</span>).Funcs(template.FuncMap{
+  <span class="st">"severityColor"</span>: SeverityColor,
+}).Parse(<span class="st">`
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Scan Report — {{.Target}}&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;Vulnerability Report: {{.Target}}&lt;/h1&gt;
+&lt;p&gt;Scanned: {{.StartedAt}} | Ports Open: {{len .OpenPorts}}&lt;/p&gt;
+&lt;h2&gt;Findings ({{len .Findings}})&lt;/h2&gt;
+{{range .Findings}}
+&lt;div style="border-left:4px solid {{severityColor .Severity}};padding:8px;margin:8px 0"&gt;
+  &lt;b&gt;{{.CVEID}}&lt;/b&gt; — CVSS {{.CVSSScore}} ({{.Severity}}) — Port {{.Port}}&lt;br&gt;
+  {{.Summary}}
+&lt;/div&gt;
+{{end}}
+&lt;/body&gt;&lt;/html&gt;
+`</span>))
+
+<span class="kw">func</span> <span class="nm">GenerateHTMLReport</span>(scan ScanReport, outPath <span class="ty">string</span>) <span class="ty">error</span> {
+  f, err := os.Create(outPath)
+  <span class="kw">if</span> err != <span class="ty">nil</span> { <span class="kw">return</span> err }
+  <span class="kw">defer</span> f.Close()
+  <span class="kw">return</span> reportTmpl.Execute(f, scan)
+}</pre>
+
+  <h2>Chapter 07 — REST API</h2>
+  <pre><span class="cm">// cmd/api/main.go</span>
+r := gin.Default()
+
+r.POST(<span class="st">"/scan"</span>, <span class="kw">func</span>(c *gin.Context) {
+  <span class="kw">var</span> req <span class="kw">struct</span> { Target <span class="ty">string</span> <span class="st">`json:"target" binding:"required"`</span> }
+  <span class="kw">if</span> err := c.ShouldBindJSON(&amp;req); err != <span class="ty">nil</span> {
+    c.JSON(400, gin.H{<span class="st">"error"</span>: err.Error()}); <span class="kw">return</span>
+  }
+  <span class="cm">// SAFETY: check allowlist before scanning</span>
+  <span class="kw">if</span> !isAllowed(req.Target) {
+    c.JSON(403, gin.H{<span class="st">"error"</span>: <span class="st">"target not in allowlist"</span>}); <span class="kw">return</span>
+  }
+  scanID := startScanAsync(req.Target)
+  c.JSON(202, gin.H{<span class="st">"scan_id"</span>: scanID})
+})
+
+r.GET(<span class="st">"/scans/:id/report"</span>, <span class="kw">func</span>(c *gin.Context) {
+  report := loadReport(c.Param(<span class="st">"id"</span>))
+  c.JSON(200, report)
+})</pre>
+
+  <h2>Chapter 08 — Scheduled Scans</h2>
+  <pre><span class="cm">// internal/scheduler/scheduler.go</span>
+<span class="kw">import</span> <span class="st">"github.com/robfig/cron/v3"</span>
+
+<span class="kw">func</span> <span class="nm">StartScheduler</span>(targets []<span class="ty">string</span>, schedule <span class="ty">string</span>) {
+  c := cron.New()
+  c.AddFunc(schedule, <span class="kw">func</span>() {
+    <span class="kw">for</span> _, target := <span class="kw">range</span> targets {
+      fmt.Printf(<span class="st">"Scheduled scan: %s\n"</span>, target)
+      RunFullScan(target)
+    }
+  })
+  c.Start()
+  <span class="cm">// schedule: "0 2 * * *" = 2 AM daily</span>
+  <span class="cm">// schedule: "*/30 * * * *" = every 30 minutes</span>
+}</pre>
+
+  <h2>Chapter 09 — Testing + Safety Controls</h2>
+  <pre><span class="cm">// internal/scanner/allowlist.go — REQUIRED safety control</span>
+<span class="kw">var</span> allowedCIDRs = []<span class="ty">string</span>{
+  <span class="st">"127.0.0.0/8"</span>,   <span class="cm">// localhost only</span>
+  <span class="st">"10.0.0.0/8"</span>,    <span class="cm">// private RFC1918</span>
+  <span class="st">"192.168.0.0/16"</span>, <span class="cm">// private RFC1918</span>
+}
+
+<span class="kw">func</span> <span class="nm">isAllowed</span>(target <span class="ty">string</span>) <span class="ty">bool</span> {
+  ip := net.ParseIP(target)
+  <span class="kw">if</span> ip == <span class="ty">nil</span> { <span class="kw">return false</span> }
+  <span class="kw">for</span> _, cidr := <span class="kw">range</span> allowedCIDRs {
+    _, network, _ := net.ParseCIDR(cidr)
+    <span class="kw">if</span> network.Contains(ip) { <span class="kw">return true</span> }
+  }
+  <span class="kw">return false</span>
+}
+
+<span class="cm">// tests/scanner_test.go</span>
+<span class="kw">func</span> <span class="nm">TestPortScanLocalhost</span>(t *testing.T) {
+  <span class="cm">// Start a test server on a free port</span>
+  ln, _ := net.Listen(<span class="st">"tcp"</span>, <span class="st">"127.0.0.1:0"</span>)
+  <span class="kw">defer</span> ln.Close()
+  port := ln.Addr().(*net.TCPAddr).Port
+
+  results := ScanPorts(<span class="st">"127.0.0.1"</span>, []<span class="ty">int</span>{port, port+1}, 10, 500*time.Millisecond)
+  open := <span class="kw">false</span>
+  <span class="kw">for</span> _, r := <span class="kw">range</span> results { <span class="kw">if</span> r.Port == port { open = r.Open } }
+  assert.True(t, open, <span class="st">"listening port should be detected as open"</span>)
+}</pre>
+
+  <h2>Chapter 10 — Docker Deployment</h2>
+  <pre><span class="cm"># docker-compose.yml</span>
+<span class="kw">services:</span>
+  <span class="nm">postgres:</span>
+    image: postgres:16
+    environment: { POSTGRES_DB: threatscanner, POSTGRES_PASSWORD: pass }
+  <span class="nm">scanner:</span>
+    build: .
+    ports: [<span class="st">"8080:8080"</span>]
+    environment:
+      DATABASE_URL: postgres://postgres:pass@postgres:5432/threatscanner
+      ALLOWED_CIDRS: 127.0.0.0/8,10.0.0.0/8,192.168.0.0/16
+    depends_on: [postgres]
+    cap_add: [NET_RAW]  <span class="cm"># needed for raw socket scanning inside Docker</span></pre>
+
+  <h2>Debug Appendix</h2>
+  <table>
+    <thead><tr><th>Error</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><code>connect: connection refused</code> on all ports</td><td>Target is firewalled or doesn't exist</td><td>Test with <code>127.0.0.1</code> first; check Docker networking if in container</td></tr>
+      <tr><td>NVD API returns 403</td><td>Rate limit exceeded (5 req/30s without key)</td><td>Add <code>apiKey</code> param (free at nvd.nist.gov); add time.Sleep(2s) between calls</td></tr>
+      <tr><td>Banner is empty</td><td>Service doesn't respond to HTTP HEAD</td><td>Try TCP-specific probes per port: SSH sends version on connect, SMTP sends banner</td></tr>
+      <tr><td>Too many open files</td><td>Concurrency too high, exhausting fd limit</td><td>Reduce concurrency to 100; run <code>ulimit -n 10000</code> on Linux</td></tr>
+      <tr><td>Scan hangs forever</td><td>Filtered ports (no response) hold goroutines</td><td>Ensure DialTimeout is set; 500ms is typical. Don't use 0 timeout.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Interview Q&amp;A — 10 Questions</h2>
+  <table>
+    <thead><tr><th>#</th><th>Question</th><th>Key Answer Points</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>What's the difference between a TCP connect scan and a SYN scan?</td><td>Connect scan: completes full three-way handshake — logged by target, works without root. SYN scan: sends SYN, reads SYN-ACK, sends RST — stealthier, requires raw socket access (root/CAP_NET_RAW).</td></tr>
+      <tr><td>2</td><td>How do you limit scan concurrency in Go?</td><td>Buffered channel as semaphore: make(chan struct{}, N). Goroutine acquires before scan, releases after. Prevents exhausting file descriptors or overwhelming target.</td></tr>
+      <tr><td>3</td><td>What is CVSS and what does a score of 9.8 mean?</td><td>Common Vulnerability Scoring System. 9.0-10.0 = Critical. 9.8 means: network-accessible, low complexity, no privileges needed, no user interaction, full confidentiality/integrity/availability impact.</td></tr>
+      <tr><td>4</td><td>How do you match a detected service to CVEs?</td><td>Parse banner → extract service name + version → build CPE string → query NVD API v2 by CPE → parse CVSS scores from response.</td></tr>
+      <tr><td>5</td><td>Why use an allowlist for target validation?</td><td>Prevents accidental scanning of unintended public IPs, which is illegal without authorization. Allowlist defaults to RFC1918 private ranges + localhost.</td></tr>
+      <tr><td>6</td><td>How do false positives occur in vulnerability scanners?</td><td>Service version in banner doesn't reflect patched version (vendor applied fix without changing version string). Manual verification required. Some scanners do deeper probe: send exploit payload and check response.</td></tr>
+      <tr><td>7</td><td>How would you scale this to scan thousands of targets?</td><td>Message queue (Kafka/Redis) for scan jobs, worker pool consuming jobs, results stored in Postgres, separate reporting service. Current single-process design becomes orchestrator.</td></tr>
+      <tr><td>8</td><td>What's the NVD API rate limit and how do you handle it?</td><td>Without API key: 5 requests per 30 seconds. With key: 50/30s. Handle: add API key env var, exponential backoff on 403/429, local CVE cache in Postgres to avoid repeated lookups.</td></tr>
+      <tr><td>9</td><td>How do you generate reports in Go without external dependencies?</td><td>text/template stdlib. Define HTML template string, execute with data struct. Auto-escapes HTML entities (XSS-safe). For JSON: encoding/json Marshal.</td></tr>
+      <tr><td>10</td><td>What security controls should a vulnerability scanner itself have?</td><td>Allowlist for targets, authentication on REST API, audit log of all scans, rate limiting on scan API, no storing of credentials or sensitive banners, TLS on API endpoint.</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:.72rem;color:#94a3b8;text-align:center;margin-top:1rem">ThreatScanner Guide — © 2026 Expediator — github.com/expediator/threat-scanner — Authorized testing only</p>
+</div>
+
+</body>
+</html>
